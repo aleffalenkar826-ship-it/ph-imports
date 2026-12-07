@@ -106,6 +106,18 @@
 .hero.hero-carousel .hero-slide .hero-list,
 .hero.hero-carousel .hero-slide .hero-products{color:#fff!important}
 .hero.hero-carousel .hero-slide .hero-copy{display:block!important}
+
+/* Fotos dos banners como imagens reais, nítidas e sem efeito de fundo */
+.hero.hero-carousel .hero-slide{background-image:linear-gradient(110deg,#08051d 0%,#160b3c 48%,#09051d 100%)!important}
+.hero.hero-carousel .hero-slide-image{position:absolute!important;z-index:0!important;right:0!important;top:0!important;width:55%!important;height:100%!important;object-fit:contain!important;object-position:center right!important;display:block!important;opacity:1!important;filter:drop-shadow(0 8px 16px rgba(0,0,0,.55))!important}
+.hero.hero-carousel .hero-slide:before{background:linear-gradient(90deg,#08051d 0%,rgba(8,5,29,.94) 38%,rgba(8,5,29,.10) 68%,rgba(8,5,29,.04) 100%)!important}
+.hero.hero-carousel .hero-slide .hero-copy{max-width:50%!important;position:relative!important;z-index:2!important}
+.hero.hero-carousel .hero-slide .hero-list{position:relative!important;z-index:2!important}
+.hero.hero-carousel .hero-slide h1{color:#fff!important;letter-spacing:.015em;text-shadow:1px 1px 0 #d8c9ff,2px 2px 0 #8d61d8,3px 3px 0 #5c2ca5,4px 4px 0 #35136d,5px 6px 8px #000,0 0 18px #a200ff!important;filter:drop-shadow(0 3px 5px #000)!important}
+.hero.hero-carousel .hero-slide h1 span{color:#ffdb00!important;text-shadow:1px 1px 0 #fff0a3,2px 2px 0 #d98c00,3px 3px 0 #995400,4px 5px 0 #542500,6px 7px 9px #000,0 0 18px #ff9d00!important}
+.hero.hero-carousel .hero-slide .hero-copy small{color:#fff!important;text-shadow:1px 1px 0 #7e35d8,2px 3px 4px #000!important}
+.hero.hero-carousel .hero-slide .hero-copy p{color:#fff!important;text-shadow:1px 2px 4px #000!important}
+@media(max-width:760px){.hero.hero-carousel .hero-slide-image{width:58%!important;object-fit:cover!important;object-position:center!important;opacity:.92!important}.hero.hero-carousel .hero-slide .hero-copy{max-width:56%!important}.hero.hero-carousel .hero-slide h1{font-size:clamp(24px,6vw,40px)!important}.hero.hero-carousel .hero-slide .hero-copy p{font-size:12px}}
 </style>
 </head>
 <body>
@@ -319,12 +331,13 @@ function renderHeroSlides(data){
   if(btn)btn.textContent=sl.button||'Saiba mais';
   const el=document.querySelector('.hero-slide[data-slide="'+i+'"]');
   if(el){
+   el.style.backgroundImage='linear-gradient(110deg,#08051d 0%,#160b3c 48%,#09051d 100%)';
+   let photo=el.querySelector('.hero-slide-image');
    const image=String(sl.image||'').trim();
-   el.style.backgroundImage=image
-    ?'linear-gradient(90deg,rgba(8,5,29,.30),rgba(8,5,29,.08) 55%,rgba(8,5,29,.2)),url("'+image.replace(/"/g,'%22')+'")'
-    :(i===0?'linear-gradient(135deg,#160b3c,#3b0877 55%,#09051d)':'linear-gradient(135deg,#160b3c,#3b0877 55%,#09051d)');
-   el.style.backgroundSize='cover';
-   el.style.backgroundPosition='center';
+   if(image){
+    if(!photo){photo=document.createElement('img');photo.className='hero-slide-image';photo.alt='Imagem do banner '+(i+1);el.appendChild(photo);}
+    photo.src=image;photo.hidden=false;
+   }else if(photo){photo.remove();}
   }
  });
 }
@@ -339,10 +352,10 @@ function fillHeroEditor(data){
 }
 async function uploadHeroSlideImage(file){
  if(!file)return '';if(!file.type.startsWith('image/'))throw new Error('Selecione uma imagem válida.');
- const bitmap=await createImageBitmap(file);let w=bitmap.width,h=bitmap.height;const max=1100;if(Math.max(w,h)>max){const k=max/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k)}
+ const bitmap=await createImageBitmap(file);let w=bitmap.width,h=bitmap.height;const max=1600;if(Math.max(w,h)>max){const k=max/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k)}
  const c=document.createElement('canvas'),ctx=c.getContext('2d');let out='';
- for(let a=0;a<10;a++){c.width=w;c.height=h;ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.drawImage(bitmap,0,0,w,h);out=c.toDataURL('image/jpeg',Math.max(.42,.76-a*.045));if(out.length<=105000)break;w=Math.max(320,Math.round(w*.82));h=Math.max(220,Math.round(h*.82))}
- bitmap.close?.();if(out.length>105000)throw new Error('A foto ficou muito pesada. Escolha uma imagem menor.');return out;
+ for(let a=0;a<12;a++){c.width=w;c.height=h;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.fillStyle='#08051d';ctx.fillRect(0,0,w,h);ctx.drawImage(bitmap,0,0,w,h);out=c.toDataURL('image/jpeg',Math.max(.62,.90-a*.025));if(out.length<=180000)break;if(a===5||a===8){w=Math.max(480,Math.round(w*.88));h=Math.max(300,Math.round(h*.88));}}
+ bitmap.close?.();if(out.length>180000)throw new Error('A foto ficou muito pesada. Escolha uma imagem menor ou reduza o tamanho antes de enviar.');return out;
 }
 async function loadSettings(){try{let s=await getDoc(doc(db,'settings','store'));if(s.exists()){storeSettings=s.data();fillHeroEditor(storeSettings);renderHeroSlides(storeSettings);shopPhone=storeSettings.whatsapp||'';pickupInfo=storeSettings.pickupInfo||'';$('shopPhone').value=shopPhone;$('pickupInfo').value=pickupInfo;$('heroEyebrowInput').value=storeSettings.heroEyebrow||'';$('heroTitleInput').value=storeSettings.heroTitle||'';$('heroSubtitleInput').value=storeSettings.heroSubtitle||'';$('heroButtonInput').value=storeSettings.heroButton||'';$('featuredTitleInput').value=storeSettings.featuredTitle||'';$('featuredSubtitleInput').value=storeSettings.featuredSubtitle||'';applyStoreSettings(storeSettings)}$('footerContact').textContent=shopPhone?'WhatsApp: '+shopPhone:'WhatsApp em configuração'}catch(e){console.warn('Configurações ainda indisponíveis',e)}}
 function applyStoreSettings(d){if(d.heroSlides){renderHeroSlides(d)}else{if(d.heroEyebrow)$('heroEyebrow').textContent=d.heroEyebrow;if(d.heroTitle)$('heroTitle').textContent=d.heroTitle;if(d.heroSubtitle)$('heroSubtitle').textContent=d.heroSubtitle;if(d.heroButton)$('heroButton').textContent=d.heroButton;}if(d.featuredTitle)$('featuredTitle').textContent=d.featuredTitle;if(d.featuredSubtitle)$('featuredSubtitle').textContent=d.featuredSubtitle;if(d.heroImage&&d.heroImageUpdated){$('inicio').style.backgroundImage=`linear-gradient(90deg,rgba(8,5,29,.12) 0%,rgba(19,11,56,.08) 50%,rgba(8,5,29,.08) 100%),url("${d.heroImage}")`;}}
