@@ -95,6 +95,17 @@
 .hero-slides{position:absolute;inset:0}.hero-slide{position:absolute;inset:0;display:flex;align-items:center;gap:18px;padding:25px 7%;opacity:0;visibility:hidden;transition:opacity .45s ease;background-position:center;background-size:cover;background-repeat:no-repeat}.hero-slide.active{opacity:1;visibility:visible}.hero-slide:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,5,29,.3),rgba(8,5,29,.08) 55%,rgba(8,5,29,.2));pointer-events:none}.hero-slide>*{position:relative;z-index:1}.hero-slide .hero-copy{max-width:58%;text-shadow:0 2px 8px #000}.hero-slide .hero-products{margin-left:auto;max-width:38%}.hero-arrow{position:absolute;z-index:4;top:50%;transform:translateY(-50%);width:42px;height:54px;border:1px solid #b77aff;border-radius:12px;background:#10082bbd;color:#fff;font-size:34px;line-height:1;box-shadow:0 0 12px #8a39ff88}.hero-prev{left:12px}.hero-next{right:12px}.hero-dots{position:absolute;z-index:5;bottom:13px;left:0;right:0;display:flex;justify-content:center;gap:9px}.hero-dots button{width:11px;height:11px;padding:0;border:1px solid #fff;border-radius:50%;background:#fff9}.hero-dots button.active{background:#ffdc00;border-color:#ffdc00;transform:scale(1.2)}
 @media(max-width:760px){.hero.hero-carousel{aspect-ratio:864/397}.hero-slide{padding:22px 8%}.hero-slide .hero-copy{max-width:100%}.hero-slide .hero-products{display:none}.hero-slide .hero-list{display:flex;flex-wrap:wrap;gap:0 14px}.hero-arrow{width:32px;height:42px;font-size:28px}.hero-prev{left:5px}.hero-next{right:5px}}
 .admin-slide-editor{border:1px solid #6046bd;border-radius:12px;padding:12px;margin:14px 0;background:#171039}.admin-slide-editor h4{margin:0 0 8px;color:#ffdc00}
+
+/* Correção de visibilidade do carrossel: mantém um slide visível mesmo em navegadores móveis */
+.hero.hero-carousel{display:block!important;position:relative!important;overflow:hidden!important}
+.hero.hero-carousel .hero-slides{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block!important}
+.hero.hero-carousel .hero-slide{display:none!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;align-items:center!important}
+.hero.hero-carousel .hero-slide.active{display:flex!important;opacity:1!important;visibility:visible!important;z-index:2!important}
+.hero.hero-carousel .hero-slide:not(.active){opacity:0!important;visibility:hidden!important;z-index:0!important}
+.hero.hero-carousel .hero-slide .hero-copy,
+.hero.hero-carousel .hero-slide .hero-list,
+.hero.hero-carousel .hero-slide .hero-products{color:#fff!important}
+.hero.hero-carousel .hero-slide .hero-copy{display:block!important}
 </style>
 </head>
 <body>
@@ -298,10 +309,23 @@ function safeHeroTitle(v){return esc(v||'').replace(/\n/g,' ')}
 function renderHeroSlides(data){
  const slides=Array.isArray(data.heroSlides)&&data.heroSlides.length===3?data.heroSlides:getHeroDefaults();
  slides.forEach((sl,i)=>{
-  const n=i+1,small=$('heroEyebrow'+(i?String(n):'')),title=$('heroTitle'+(i?String(n):'')),sub=$('heroSubtitle'+(i?String(n):'')),btn=$('heroButton'+(i?String(n):''));
-  if(small)small.textContent=sl.eyebrow||'';if(title){const words=String(sl.title||'').trim().split(/\\s+/);title.innerHTML=words.length>1?esc(words.slice(0,-1).join(' '))+' <span>'+esc(words[words.length-1])+'</span>':esc(sl.title||'');}if(sub)sub.textContent=sl.subtitle||'';if(btn)btn.textContent=sl.button||'Saiba mais';
+  const suffix=i===0?'':String(i+1),small=$('heroEyebrow'+suffix),title=$('heroTitle'+suffix),sub=$('heroSubtitle'+suffix),btn=$('heroButton'+suffix);
+  if(small)small.textContent=sl.eyebrow||'';
+  if(title){
+   const words=String(sl.title||'').trim().split(/\s+/).filter(Boolean);
+   title.innerHTML=words.length>1?esc(words.slice(0,-1).join(' '))+' <span>'+esc(words[words.length-1])+'</span>':esc(sl.title||'');
+  }
+  if(sub)sub.textContent=sl.subtitle||'';
+  if(btn)btn.textContent=sl.button||'Saiba mais';
   const el=document.querySelector('.hero-slide[data-slide="'+i+'"]');
-  if(el){el.style.backgroundImage=sl.image?'linear-gradient(90deg,rgba(8,5,29,.30),rgba(8,5,29,.08) 55%,rgba(8,5,29,.2)),url("'+sl.image+'")':(i===0?'': 'linear-gradient(135deg,#160b3c,#3b0877 55%,#09051d)');}
+  if(el){
+   const image=String(sl.image||'').trim();
+   el.style.backgroundImage=image
+    ?'linear-gradient(90deg,rgba(8,5,29,.30),rgba(8,5,29,.08) 55%,rgba(8,5,29,.2)),url("'+image.replace(/"/g,'%22')+'")'
+    :(i===0?'linear-gradient(135deg,#160b3c,#3b0877 55%,#09051d)':'linear-gradient(135deg,#160b3c,#3b0877 55%,#09051d)');
+   el.style.backgroundSize='cover';
+   el.style.backgroundPosition='center';
+  }
  });
 }
 window.goHeroSlide=(i)=>{heroCurrent=(i+3)%3;document.querySelectorAll('.hero-slide').forEach((el,n)=>el.classList.toggle('active',n===heroCurrent));document.querySelectorAll('#heroDots button').forEach((el,n)=>el.classList.toggle('active',n===heroCurrent));};
@@ -321,7 +345,7 @@ async function uploadHeroSlideImage(file){
  bitmap.close?.();if(out.length>105000)throw new Error('A foto ficou muito pesada. Escolha uma imagem menor.');return out;
 }
 async function loadSettings(){try{let s=await getDoc(doc(db,'settings','store'));if(s.exists()){storeSettings=s.data();fillHeroEditor(storeSettings);renderHeroSlides(storeSettings);shopPhone=storeSettings.whatsapp||'';pickupInfo=storeSettings.pickupInfo||'';$('shopPhone').value=shopPhone;$('pickupInfo').value=pickupInfo;$('heroEyebrowInput').value=storeSettings.heroEyebrow||'';$('heroTitleInput').value=storeSettings.heroTitle||'';$('heroSubtitleInput').value=storeSettings.heroSubtitle||'';$('heroButtonInput').value=storeSettings.heroButton||'';$('featuredTitleInput').value=storeSettings.featuredTitle||'';$('featuredSubtitleInput').value=storeSettings.featuredSubtitle||'';applyStoreSettings(storeSettings)}$('footerContact').textContent=shopPhone?'WhatsApp: '+shopPhone:'WhatsApp em configuração'}catch(e){console.warn('Configurações ainda indisponíveis',e)}}
-function applyStoreSettings(d){if(d.heroSlides)renderHeroSlides(d);if(d.heroEyebrow)$('heroEyebrow').textContent=d.heroEyebrow;if(d.heroTitle)$('heroTitle').textContent=d.heroTitle;if(d.heroSubtitle)$('heroSubtitle').textContent=d.heroSubtitle;if(d.heroButton)$('heroButton').textContent=d.heroButton;if(d.featuredTitle)$('featuredTitle').textContent=d.featuredTitle;if(d.featuredSubtitle)$('featuredSubtitle').textContent=d.featuredSubtitle;if(d.heroImage&&d.heroImageUpdated){$('inicio').style.backgroundImage=`linear-gradient(90deg,rgba(8,5,29,.12) 0%,rgba(19,11,56,.08) 50%,rgba(8,5,29,.08) 100%),url("${d.heroImage}")`;}}
+function applyStoreSettings(d){if(d.heroSlides){renderHeroSlides(d)}else{if(d.heroEyebrow)$('heroEyebrow').textContent=d.heroEyebrow;if(d.heroTitle)$('heroTitle').textContent=d.heroTitle;if(d.heroSubtitle)$('heroSubtitle').textContent=d.heroSubtitle;if(d.heroButton)$('heroButton').textContent=d.heroButton;}if(d.featuredTitle)$('featuredTitle').textContent=d.featuredTitle;if(d.featuredSubtitle)$('featuredSubtitle').textContent=d.featuredSubtitle;if(d.heroImage&&d.heroImageUpdated){$('inicio').style.backgroundImage=`linear-gradient(90deg,rgba(8,5,29,.12) 0%,rgba(19,11,56,.08) 50%,rgba(8,5,29,.08) 100%),url("${d.heroImage}")`;}}
 window.saveSettings=async()=>{
  let phone=$('shopPhone').value.replace(/\D/g,''),pickup=$('pickupInfo').value.trim();
  try{
@@ -333,7 +357,7 @@ window.saveSettings=async()=>{
   }
   const heroImage=storeSettings.heroImageUpdated?(storeSettings.heroImage||''):'';
   const data={heroSlides:slides,whatsapp:phone,pickupInfo:pickup,heroEyebrow:slides[0].eyebrow,heroTitle:slides[0].title,heroSubtitle:slides[0].subtitle,heroButton:slides[0].button,featuredTitle:$('featuredTitleInput').value.trim(),featuredSubtitle:$('featuredSubtitleInput').value.trim(),heroImage,heroImageUpdated:!!heroImage,updatedAt:serverTimestamp()};
-  await setDoc(doc(db,'settings','store'),data,{merge:true});storeSettings={...storeSettings,...data};shopPhone=phone;pickupInfo=pickup;applyStoreSettings(data);$('footerContact').textContent=phone?'WhatsApp: '+phone:'WhatsApp em configuração';
+  await setDoc(doc(db,'settings','store'),data,{merge:true});storeSettings={...storeSettings,...data};shopPhone=phone;pickupInfo=pickup;applyStoreSettings(data);renderHeroSlides(storeSettings);goHeroSlide(0);restartHeroTimer();$('footerContact').textContent=phone?'WhatsApp: '+phone:'WhatsApp em configuração';
   for(let i=1;i<=3;i++){$('slide'+i+'ImageFile').value='';$('slide'+i+'Preview').classList.add('hidden')}
   alert('Banners e alterações da loja salvos!');
  }catch(e){console.error(e);alert('Não foi possível salvar. '+e.message)}
