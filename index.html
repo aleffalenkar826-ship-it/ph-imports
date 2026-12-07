@@ -56,15 +56,27 @@ function updateCart(){$('cartCount').textContent=cart.reduce((a,x)=>a+x.qty,0)}
 window.openCart=()=>{renderCart();$('cartModal').classList.add('show')};function renderCart(){$('cartItems').innerHTML=cart.length?cart.map(x=>{let p=products.find(y=>y.id===x.id);return p?`<div class="cartline"><span>${esc(p.name)} × ${x.qty}</span><b>${money(Number(p.salePrice||p.price)*x.qty)}</b></div>`:''}).join(''):'<p class="note">Sua sacola está vazia.</p>';$('cartTotal').textContent='Total: '+money(cart.reduce((a,x)=>a+(Number(products.find(p=>p.id===x.id)?.salePrice||products.find(p=>p.id===x.id)?.price)||0)*x.qty,0))}
 window.toggleAddress=()=>{$('addressField').classList.toggle('hidden',$('fulfillment').value!=='Entrega')};
 window.sendOrder=async()=>{if(!cart.length)return alert('Adicione produtos à sacola.');let name=$('buyerName').value.trim(),phone=$('buyerPhone').value.trim(),fulfillment=$('fulfillment').value,address=$('buyerAddress').value.trim(),payment=$('payment').value;if(!name||!phone)return alert('Informe seu nome e telefone.');if(fulfillment==='Entrega'&&!address)return alert('Informe o endereço para entrega.');if(!shopPhone)return alert('O WhatsApp da loja ainda precisa ser configurado pelo administrador.');let items=cart.map(x=>{let p=products.find(y=>y.id===x.id);return {productId:x.id,name:p.name,price:Number(p.salePrice||p.price),quantity:x.qty}});let total=items.reduce((a,x)=>a+x.price*x.quantity,0);try{await addDoc(collection(db,'orders'),{customerName:name,customerPhone:phone,fulfillment,address:fulfillment==='Entrega'?address:'',payment,items,total,status:'Novo',createdAt:serverTimestamp()});let lines=items.map(x=>`• ${x.name} x${x.quantity} — ${money(x.price*x.quantity)}`).join('\n');let msg=`Olá, PH IMPORTS! Meu pedido foi registrado.\n${lines}\nTotal: ${money(total)}\nCliente: ${name}\nTelefone: ${phone}\nOpção: ${fulfillment}\n${fulfillment==='Entrega'?'Endereço: '+address:'Retirada: '+pickupInfo}\nPagamento: ${payment}`;window.open(`https://wa.me/${shopPhone.replace(/\D/g,'')}?text=${encodeURIComponent(msg)}`,'_blank');cart=[];updateCart();renderCart();alert('Pedido registrado! Agora confirme pelo WhatsApp.')}catch(e){console.error(e);alert('Não foi possível registrar o pedido. Verifique a conexão e as regras do Firestore.')}};
-// Acesso discreto: cinco toques rápidos no espaço da logo. O evento fica no contêiner,
-// então continuará funcionando mesmo se a arte interna da logo for trocada no futuro.
-let adminLogoTaps=0,adminLogoTapTimer=null;
-$('adminSecretTrigger').addEventListener('click',()=>{
-  adminLogoTaps++;
-  if(adminLogoTapTimer)clearTimeout(adminLogoTapTimer);
-  if(adminLogoTaps>=5){adminLogoTaps=0;openAdmin();return;}
-  adminLogoTapTimer=setTimeout(()=>{adminLogoTaps=0;},2200);
-});
+// Acesso administrativo discreto: 5 toques rápidos na área da logo.
+ // O gatilho fica no contêiner, não na imagem/texto, então continua funcionando
+ // mesmo quando a identidade visual da logo for substituída.
+ let adminLogoTaps = 0;
+ let adminLogoTapTimer = null;
+ const adminLogo = $('adminSecretTrigger');
+ if (adminLogo) {
+   adminLogo.addEventListener('click', () => {
+     adminLogoTaps += 1;
+     if (adminLogoTapTimer) clearTimeout(adminLogoTapTimer);
+     if (adminLogoTaps >= 5) {
+       adminLogoTaps = 0;
+       openAdmin();
+       return;
+     }
+     adminLogoTapTimer = setTimeout(() => {
+       adminLogoTaps = 0;
+       adminLogoTapTimer = null;
+     }, 3000);
+   });
+ }
 window.openAdmin=()=>{$('adminModal').classList.add('show')};window.closeModal=id=>$(id).classList.remove('show');
 window.loginAdmin=async()=>{let email=$('adminEmail').value.trim(),password=$('adminPass').value;if(!email||!password)return message('loginMessage','Informe e-mail e senha.');try{await signInWithEmailAndPassword(auth,email,password)}catch(e){message('loginMessage','Não foi possível entrar: '+(e.code||e.message))}};
 async function verifyAdmin(user){if(!user)return false;try{let snap=await getDoc(doc(db,'admins',user.uid));return snap.exists()&&snap.data().role==='admin'}catch(e){console.error(e);return false}}
